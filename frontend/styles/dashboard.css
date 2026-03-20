@@ -1,0 +1,190 @@
+/* ═══════════════════════════════════════════════════
+   dashboard.css — Glass animations + car/bike SVG
+═══════════════════════════════════════════════════ */
+
+/* ── HERO ROAD ANIMATION STRIP ──────────────────── */
+.road-strip {
+  position: relative; height: 64px; overflow: hidden;
+  background: linear-gradient(180deg,
+    rgba(219,234,254,0.0) 0%, rgba(219,234,254,0.3) 40%,
+    rgba(219,234,254,0.5) 50%, rgba(219,234,254,0.3) 60%, rgba(219,234,254,0) 100%
+  );
+  margin: 0 -22px; /* bleed to edges */
+  margin-bottom: 16px;
+}
+
+/* Road surface */
+.road-strip::before {
+  content: '';
+  position: absolute; top: 22px; left: 0; right: 0; height: 20px;
+  background: linear-gradient(180deg, rgba(203,213,225,0.6) 0%, rgba(226,232,240,0.4) 100%);
+  border-top: 1px solid rgba(148,163,184,0.3);
+  border-bottom: 1px solid rgba(148,163,184,0.3);
+}
+
+/* Dashed centre line */
+.road-strip::after {
+  content: '';
+  position: absolute; top: 31px; left: 0; right: 0; height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(248,250,252,0.9) 0px, rgba(248,250,252,0.9) 30px,
+    transparent 30px, transparent 50px
+  );
+  animation: roadScroll 1.6s linear infinite;
+}
+
+@keyframes roadScroll {
+  from { background-position: 0 0; }
+  to   { background-position: -80px 0; }
+}
+
+/* ── SVG VEHICLE ANIMATIONS ─────────────────────── */
+.road-vehicles {
+  position: absolute; inset: 0;
+  pointer-events: none;
+}
+
+/* EV Car — moves left to right */
+.ev-car-anim {
+  position: absolute;
+  top: 6px;
+  animation: driveRight 7s linear infinite;
+  filter: drop-shadow(2px 3px 6px rgba(79,168,232,0.25));
+}
+
+/* EV Bike — moves right to left */
+.ev-bike-anim {
+  position: absolute;
+  top: 10px;
+  animation: driveLeft 5s linear infinite;
+  filter: drop-shadow(-2px 3px 6px rgba(45,212,191,0.25));
+  transform: scaleX(-1);
+}
+
+/* Second car with delay */
+.ev-car-anim.delay { animation-delay: -3.5s; }
+.ev-bike-anim.delay { animation-delay: -2s; }
+
+@keyframes driveRight {
+  from { left: -180px; }
+  to   { left: 110%; }
+}
+
+@keyframes driveLeft {
+  from { right: -140px; }
+  to   { right: 110%; }
+}
+
+/* Charging bolt spark above cars */
+.charge-spark {
+  position: absolute; top: 0;
+  font-size: 14px;
+  animation: driveRight 7s linear infinite, sparkBlink 0.4s ease-in-out infinite alternate;
+  animation-delay: 0s, 0s;
+}
+
+@keyframes sparkBlink {
+  from { opacity: 0.4; transform: translateY(0); }
+  to   { opacity: 1.0; transform: translateY(-3px); }
+}
+
+/* ── HERO BANNER ANIMATION CANVAS ───────────────── */
+#vehicleCanvas {
+  filter: drop-shadow(0 4px 12px rgba(79,168,232,0.2));
+}
+
+/* ── GLASS PANEL HOVER SHIMMER ───────────────────── */
+.panel, .kpi-card, .input-card, .station-card {
+  position: relative;
+}
+
+.panel::after, .kpi-card::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg,
+    rgba(255,255,255,0.3) 0%, rgba(255,255,255,0) 50%, rgba(255,255,255,0.1) 100%
+  );
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.panel:hover::after, .kpi-card:hover::after { opacity: 1; }
+
+/* ── KPI CARD ACCENT GRADIENTS ───────────────────── */
+.kpi-card:nth-child(1) { --kpi-grad: linear-gradient(90deg, #4FA8E8, #2DD4BF); }
+.kpi-card:nth-child(2) { --kpi-grad: linear-gradient(90deg, #6366F1, #4FA8E8); }
+.kpi-card:nth-child(3) { --kpi-grad: linear-gradient(90deg, #2DD4BF, #10B981); }
+.kpi-card:nth-child(4) { --kpi-grad: linear-gradient(90deg, #F59E0B, #F97316); }
+
+/* ── STATION CARD HOVER RANKS ────────────────────── */
+.station-card:nth-child(1):hover { box-shadow: 0 6px 24px rgba(79,168,232,0.18); }
+.station-card:nth-child(2):hover { box-shadow: 0 6px 24px rgba(99,102,241,0.16); }
+.station-card:nth-child(3):hover { box-shadow: 0 6px 24px rgba(245,158,11,0.16); }
+
+/* ── FLOATING BOLT BUBBLES ───────────────────────── */
+.bolt-bubbles {
+  position: fixed; inset: 0;
+  pointer-events: none; z-index: 0; overflow: hidden;
+}
+
+.bolt-bubble {
+  position: absolute; bottom: -80px;
+  font-size: 22px; opacity: 0;
+  animation: floatUp var(--dur, 8s) var(--delay, 0s) ease-in infinite;
+}
+
+@keyframes floatUp {
+  0%   { transform: translateY(0) rotate(0deg); opacity: 0; }
+  10%  { opacity: 0.18; }
+  90%  { opacity: 0.12; }
+  100% { transform: translateY(-110vh) rotate(360deg); opacity: 0; }
+}
+
+/* ── BATTERY ARC GLOW ────────────────────────────── */
+.arc-glow {
+  filter: drop-shadow(0 0 6px rgba(79,168,232,0.5));
+}
+
+/* ── DEMAND RING COLORS ──────────────────────────── */
+#demandDonut { border-radius: 50%; }
+
+/* ── MAP LEAFLET LIGHT THEME ─────────────────────── */
+.ev-popup .leaflet-popup-content-wrapper {
+  background: rgba(255,255,255,0.96) !important;
+  border: 1px solid rgba(219,234,254,0.8) !important;
+  border-radius: 14px !important;
+  color: #0F172A !important;
+  box-shadow: 0 8px 32px rgba(79,168,232,0.18) !important;
+}
+.ev-popup .leaflet-popup-content { margin: 12px !important; }
+.ev-popup .leaflet-popup-tip { background: rgba(255,255,255,0.96) !important; }
+
+/* ── CHART CANVAS ────────────────────────────────── */
+canvas { display: block; }
+
+/* ── INPUT CARD STAGGER ANIMATION ───────────────── */
+.input-card { animation: fadeIn 0.4s ease both; }
+.input-card:nth-child(1) { animation-delay: 0.05s; }
+.input-card:nth-child(2) { animation-delay: 0.10s; }
+.input-card:nth-child(3) { animation-delay: 0.15s; }
+.input-card:nth-child(4) { animation-delay: 0.20s; }
+.input-card:nth-child(5) { animation-delay: 0.25s; }
+.input-card:nth-child(6) { animation-delay: 0.30s; }
+
+/* ── MARKER CLUSTER LIGHT THEME ──────────────────── */
+.marker-cluster { background: transparent !important; }
+.marker-cluster div { background: transparent !important; }
+
+/* ── GLASS SCROLLBAR ON MAIN CONTENT ────────────── */
+.main-content::-webkit-scrollbar { width: 4px; }
+.main-content::-webkit-scrollbar-thumb { background: rgba(79,168,232,0.2); border-radius: 2px; }
+
+/* ── PAGE TRANSITION ─────────────────────────────── */
+.view.active { animation: viewIn 0.35s cubic-bezier(0.4,0,0.2,1); }
+@keyframes viewIn {
+  from { opacity:0; transform: translateY(10px) scale(0.99); }
+  to   { opacity:1; transform: translateY(0) scale(1); }
+}

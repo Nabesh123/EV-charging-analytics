@@ -1,0 +1,3 @@
+import os
+OPENROUTE_API_KEY = os.getenv("OPENROUTE_API_KEY", "")
+OPENWEATHER_API_KEY = os.getenv("OPENWEATHER_API_KEY", "")

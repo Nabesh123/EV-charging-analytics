@@ -1,0 +1,82 @@
+[
+  {
+    "review":"Perfect station with no delay",
+    "label":"Positive",
+    "score":0.72,
+    "aspect_waiting":"Negative",
+    "aspect_speed":"Neutral",
+    "aspect_maint":"Negative"
+  },
+  {
+    "review":"Charging was fast and smooth",
+    "label":"Positive",
+    "score":0.68,
+    "aspect_waiting":"Positive",
+    "aspect_speed":"Positive",
+    "aspect_maint":"Neutral"
+  },
+  {
+    "review":"Excellent service and availability",
+    "label":"Positive",
+    "score":0.85,
+    "aspect_waiting":"Neutral",
+    "aspect_speed":"Neutral",
+    "aspect_maint":"Positive"
+  },
+  {
+    "review":"Good location but slow charging",
+    "label":"Neutral",
+    "score":0.05,
+    "aspect_waiting":"Negative",
+    "aspect_speed":"Negative",
+    "aspect_maint":"Positive"
+  },
+  {
+    "review":"Need more charging ports here",
+    "label":"Neutral",
+    "score":-0.1,
+    "aspect_waiting":"Neutral",
+    "aspect_speed":"Neutral",
+    "aspect_maint":"Neutral"
+  },
+  {
+    "review":"Bad experience due to overload",
+    "label":"Negative",
+    "score":-0.75,
+    "aspect_waiting":"Neutral",
+    "aspect_speed":"Neutral",
+    "aspect_maint":"Neutral"
+  },
+  {
+    "review":"Too much waiting time",
+    "label":"Negative",
+    "score":-0.65,
+    "aspect_waiting":"Negative",
+    "aspect_speed":"Neutral",
+    "aspect_maint":"Neutral"
+  },
+  {
+    "review":"Very long queue and slow response",
+    "label":"Negative",
+    "score":-0.7,
+    "aspect_waiting":"Negative",
+    "aspect_speed":"Negative",
+    "aspect_maint":"Neutral"
+  },
+  {
+    "review":"Station overcrowded during peak hours",
+    "label":"Negative",
+    "score":-0.55,
+    "aspect_waiting":"Neutral",
+    "aspect_speed":"Neutral",
+    "aspect_maint":"Neutral"
+  },
+  {
+    "review":"Frequent delays and poor maintenance",
+    "label":"Negative",
+    "score":-0.8,
+    "aspect_waiting":"Neutral",
+    "aspect_speed":"Negative",
+    "aspect_maint":"Negative"
+  }
+]

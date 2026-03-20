@@ -1,0 +1,176 @@
+{
+  "pipeline": {
+    "steps": [
+      "Text Preprocessing",
+      "Rule-based Lexicon",
+      "TF-IDF + ML (Logistic Regression)",
+      "Aspect-Based Extraction",
+      "Ensemble Voting",
+      "Station Aggregation"
+    ],
+    "best_model": "Logistic Regression",
+    "accuracy": 1.0,
+    "f1_weighted": 1.0
+  },
+  "label_distribution": {
+    "Negative": 14893,
+    "Positive": 9096,
+    "Neutral": 6011
+  },
+  "city_sentiment": [
+    {
+      "city": "Chennai",
+      "positive_pct": 29.9,
+      "negative_pct": 50.3,
+      "neutral_pct": 19.8,
+      "avg_sentiment": -0.128,
+      "review_count": 2920,
+      "top_complaint": "Bad experience due to overload"
+    },
+    {
+      "city": "Coimbatore",
+      "positive_pct": 30.8,
+      "negative_pct": 49.0,
+      "neutral_pct": 20.2,
+      "avg_sentiment": -0.113,
+      "review_count": 2949,
+      "top_complaint": "Bad experience due to overload"
+    },
+    {
+      "city": "Dindigul",
+      "positive_pct": 29.8,
+      "negative_pct": 50.3,
+      "neutral_pct": 19.9,
+      "avg_sentiment": -0.129,
+      "review_count": 2935,
+      "top_complaint": "Very long queue and slow response"
+    },
+    {
+      "city": "Erode",
+      "positive_pct": 28.9,
+      "negative_pct": 51.9,
+      "neutral_pct": 19.2,
+      "avg_sentiment": -0.143,
+      "review_count": 3005,
+      "top_complaint": "Station overcrowded during peak hours"
+    },
+    {
+      "city": "Madurai",
+      "positive_pct": 29.1,
+      "negative_pct": 49.2,
+      "neutral_pct": 21.7,
+      "avg_sentiment": -0.126,
+      "review_count": 2966,
+      "top_complaint": "Too much waiting time"
+    },
+    {
+      "city": "Salem",
+      "positive_pct": 31.2,
+      "negative_pct": 49.4,
+      "neutral_pct": 19.4,
+      "avg_sentiment": -0.109,
+      "review_count": 3041,
+      "top_complaint": "Bad experience due to overload"
+    },
+    {
+      "city": "Thoothukudi",
+      "positive_pct": 29.4,
+      "negative_pct": 49.4,
+      "neutral_pct": 21.2,
+      "avg_sentiment": -0.125,
+      "review_count": 3015,
+      "top_complaint": "Very long queue and slow response"
+    },
+    {
+      "city": "Tirunelveli",
+      "positive_pct": 31.7,
+      "negative_pct": 49.3,
+      "neutral_pct": 19.0,
+      "avg_sentiment": -0.108,
+      "review_count": 3016,
+      "top_complaint": "Very long queue and slow response"
+    },
+    {
+      "city": "Trichy",
+      "positive_pct": 31.7,
+      "negative_pct": 48.9,
+      "neutral_pct": 19.4,
+      "avg_sentiment": -0.106,
+      "review_count": 3149,
+      "top_complaint": "Very long queue and slow response"
+    },
+    {
+      "city": "Vellore",
+      "positive_pct": 30.6,
+      "negative_pct": 48.9,
+      "neutral_pct": 20.5,
+      "avg_sentiment": -0.112,
+      "review_count": 3004,
+      "top_complaint": "Station overcrowded during peak hours"
+    }
+  ],
+  "review_labels": [
+    {
+      "text": "Perfect station with no delay",
+      "label": "Positive",
+      "score": 0.72
+    },
+    {
+      "text": "Charging was fast and smooth",
+      "label": "Positive",
+      "score": 0.68
+    },
+    {
+      "text": "Excellent service and availability",
+      "label": "Positive",
+      "score": 0.85
+    },
+    {
+      "text": "Good location but slow charging",
+      "label": "Neutral",
+      "score": 0.05
+    },
+    {
+      "text": "Need more charging ports here",
+      "label": "Neutral",
+      "score": -0.1
+    },
+    {
+      "text": "Bad experience due to overload",
+      "label": "Negative",
+      "score": -0.75
+    },
+    {
+      "text": "Too much waiting time",
+      "label": "Negative",
+      "score": -0.65
+    },
+    {
+      "text": "Very long queue and slow response",
+      "label": "Negative",
+      "score": -0.7
+    },
+    {
+      "text": "Station overcrowded during peak hours",
+      "label": "Negative",
+      "score": -0.55
+    },
+    {
+      "text": "Frequent delays and poor maintenance",
+      "label": "Negative",
+      "score": -0.8
+    }
+  ],
+  "aspects_covered": [
+    "waiting_time",
+    "charging_speed",
+    "maintenance",
+    "availability",
+    "overall"
+  ],
+  "models_compared": [
+    "Logistic Regression",
+    "Naive Bayes",
+    "LinearSVC"
+  ]
+}

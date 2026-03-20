@@ -1,0 +1,5 @@
+# Trained model files (.pkl) are generated here by running:
+#   python ml/train_range_model.py
+#   python ml/train_demand_model.py
+# Or use the one-shot setup:
+#   python setup.py

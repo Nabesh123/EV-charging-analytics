@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>EV Charge IQ — Smart Charging Analytics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;900&family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"/>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+  <link rel="stylesheet" href="styles/main.css"/>
+  <link rel="stylesheet" href="styles/dashboard.css"/>
+</head>
+<body>
+
+<!-- ── FLOATING BOLT BUBBLES (background decoration) ── -->
+<div class="bolt-bubbles" aria-hidden="true">
+  <div class="bolt-bubble" style="left:8%;  --dur:9s;  --delay:0s">⚡</div>
+  <div class="bolt-bubble" style="left:22%; --dur:12s; --delay:2s">🔋</div>
+  <div class="bolt-bubble" style="left:38%; --dur:8s;  --delay:4s">⚡</div>
+  <div class="bolt-bubble" style="left:55%; --dur:11s; --delay:1s">⚡</div>
+  <div class="bolt-bubble" style="left:70%; --dur:7s;  --delay:3s">🔋</div>
+  <div class="bolt-bubble" style="left:85%; --dur:10s; --delay:5s">⚡</div>
+</div>
+
+<!-- ── LOADING OVERLAY ── -->
+<div id="loadingOverlay" style="display:none">
+  <div class="loader-ring"></div>
+  <div class="loader-text">ANALYZING EV DATA</div>
+</div>
+
+<!-- ── TOAST ── -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ══════════════════════════════════════════════
+     APP SHELL
+══════════════════════════════════════════════ -->
+<div class="app-shell">
+
+  <!-- ── TOPBAR ── -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-glyph">⚡</div>
+      <div>
+        <div class="brand-name">EV CHARGE IQ</div>
+        <div class="brand-sub">Smart Analytics Platform</div>
+      </div>
+    </div>
+
+    <div class="topbar-mid">
+      <div class="vehicle-mode-switcher">
+        <button class="vm-btn active" id="vmCar" onclick="setVehicleMode('car')">
+          <span class="vm-icon">🚗</span><span>Car</span>
+        </button>
+        <button class="vm-btn" id="vmBike" onclick="setVehicleMode('bike')">
+          <span class="vm-icon">🏍</span><span>Bike</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+      <div class="clock" id="liveClock">--:--:--</div>
+    </div>
+  </header>
+
+  <!-- ── SIDEBAR ── -->
+  <nav class="sidebar">
+    <div class="nav-group">
+      <div class="nav-label">PLAN</div>
+      <div class="nav-item active" data-view="predict"><div class="nav-item-icon">⚡</div><span>Trip Planner</span></div>
+      <div class="nav-item" data-view="results"><div class="nav-item-icon">📊</div><span>Results</span><div class="nav-dot" id="resultDot" style="display:none"></div></div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">EXPLORE</div>
+      <div class="nav-item" data-view="map"><div class="nav-item-icon">🗺</div><span>Station Map</span></div>
+      <div class="nav-item" data-view="analytics"><div class="nav-item-icon">📈</div><span>Analytics</span></div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">INFO</div>
+      <div class="nav-item" data-view="about"><div class="nav-item-icon">ℹ</div><span>About</span></div>
+    </div>
+
+    <!-- Vehicle preview canvas -->
+    <div class="sidebar-vehicle">
+      <canvas id="vehicleCanvas" width="215" height="90"></canvas>
+      <div class="vehicle-stats">
+        <div><div class="vs-val" id="sv-range">—</div><div class="vs-label">km range</div></div>
+        <div class="vs-sep"></div>
+        <div><div class="vs-val" id="sv-charge">—</div><div class="vs-label">% charge</div></div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ── MAIN CONTENT ── -->
+  <main class="main-content">
+
+    <!-- ════════════════════════════════
+         VIEW: PREDICT
+    ════════════════════════════════ -->
+    <section class="view active" id="view-predict">
+
+      <!-- Hero banner with road animation -->
+      <div class="hero-banner">
+        <div class="hero-text">
+          <h1 class="hero-title" id="heroTitle">⚡ EV Planner</h1>
+          <p class="hero-sub" id="heroSub">AI-powered range prediction · Smart station routing · Tamil Nadu</p>
+        </div>
+        <svg id="heroArc" width="120" height="68" viewBox="0 0 120 68"></svg>
+      </div>
+
+      <!-- Animated road strip with SVG cars & bikes -->
+      <div class="road-strip" aria-hidden="true">
+        <div class="road-vehicles">
+
+          <!-- EV Car 1 (right direction) -->
+          <svg class="ev-car-anim" style="top:7px" width="90" height="48" viewBox="0 0 90 48">
+            <defs>
+              <linearGradient id="carBody1" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#93C5FD"/>
+                <stop offset="100%" stop-color="#4FA8E8"/>
+              </linearGradient>
+              <linearGradient id="carGlass1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#E0F2FE" stop-opacity="0.9"/>
+                <stop offset="100%" stop-color="#BAE6FD" stop-opacity="0.7"/>
+              </linearGradient>
+            </defs>
+            <!-- Car body -->
+            <rect x="4" y="22" width="82" height="20" rx="6" fill="url(#carBody1)"/>
+            <!-- Cabin glass -->
+            <path d="M18 22 L28 10 L62 10 L72 22 Z" fill="url(#carGlass1)" stroke="rgba(79,168,232,0.4)" stroke-width="0.5"/>
+            <!-- Windows -->
+            <rect x="29" y="12" width="14" height="8" rx="2" fill="rgba(255,255,255,0.6)"/>
+            <rect x="47" y="12" width="14" height="8" rx="2" fill="rgba(255,255,255,0.6)"/>
+            <!-- Wheels -->
+            <circle cx="20" cy="42" r="6" fill="#334155"/>
+            <circle cx="20" cy="42" r="3" fill="#94A3B8"/>
+            <circle cx="68" cy="42" r="6" fill="#334155"/>
+            <circle cx="68" cy="42" r="3" fill="#94A3B8"/>
+            <!-- Headlight -->
+            <ellipse cx="85" cy="29" rx="4" ry="3" fill="#FEF08A" opacity="0.9"/>
+            <!-- Charge bolt badge -->
+            <rect x="38" y="25" width="14" height="8" rx="3" fill="rgba(45,212,191,0.85)"/>
+            <text x="45" y="31.5" text-anchor="middle" font-size="7" font-weight="900" fill="white">EV</text>
+          </svg>
+
+          <!-- Charge spark above car 1 -->
+          <div class="charge-spark" style="top:2px">⚡</div>
+
+          <!-- EV Car 2 delayed -->
+          <svg class="ev-car-anim delay" style="top:7px" width="90" height="48" viewBox="0 0 90 48">
+            <defs>
+              <linearGradient id="carBody2" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#A7F3D0"/>
+                <stop offset="100%" stop-color="#2DD4BF"/>
+              </linearGradient>
+            </defs>
+            <rect x="4" y="22" width="82" height="20" rx="6" fill="url(#carBody2)"/>
+            <path d="M18 22 L28 10 L62 10 L72 22 Z" fill="rgba(236,253,245,0.85)" stroke="rgba(45,212,191,0.4)" stroke-width="0.5"/>
+            <rect x="29" y="12" width="14" height="8" rx="2" fill="rgba(255,255,255,0.6)"/>
+            <rect x="47" y="12" width="14" height="8" rx="2" fill="rgba(255,255,255,0.6)"/>
+            <circle cx="20" cy="42" r="6" fill="#334155"/>
+            <circle cx="20" cy="42" r="3" fill="#94A3B8"/>
+            <circle cx="68" cy="42" r="6" fill="#334155"/>
+            <circle cx="68" cy="42" r="3" fill="#94A3B8"/>
+            <ellipse cx="85" cy="29" rx="4" ry="3" fill="#FEF08A" opacity="0.9"/>
+            <rect x="38" y="25" width="14" height="8" rx="3" fill="rgba(79,168,232,0.85)"/>
+            <text x="45" y="31.5" text-anchor="middle" font-size="7" font-weight="900" fill="white">EV</text>
+          </svg>
+
+          <!-- EV Bike 1 (left direction) -->
+          <svg class="ev-bike-anim" style="top:12px" width="68" height="40" viewBox="0 0 68 40">
+            <defs>
+              <linearGradient id="bikeGrad1" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#C4B5FD"/>
+                <stop offset="100%" stop-color="#6366F1"/>
+              </linearGradient>
+            </defs>
+            <!-- Frame -->
+            <line x1="34" y1="18" x2="14" y2="30" stroke="url(#bikeGrad1)" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="34" y1="18" x2="52" y2="30" stroke="url(#bikeGrad1)" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="14" y1="30" x2="52" y2="30" stroke="url(#bikeGrad1)" stroke-width="2" stroke-linecap="round"/>
+            <line x1="34" y1="18" x2="34" y2="8"  stroke="url(#bikeGrad1)" stroke-width="3" stroke-linecap="round"/>
+            <!-- Handlebar -->
+            <line x1="44" y1="8" x2="58" y2="4" stroke="#6366F1" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="58" y1="4" x2="60" y2="10" stroke="#6366F1" stroke-width="2.5" stroke-linecap="round"/>
+            <!-- Seat -->
+            <rect x="24" y="5" width="20" height="5" rx="2.5" fill="#FDE68A"/>
+            <!-- Wheels -->
+            <circle cx="14" cy="30" r="9" fill="none" stroke="#334155" stroke-width="3"/>
+            <circle cx="14" cy="30" r="4" fill="none" stroke="#6366F1" stroke-width="2"/>
+            <circle cx="52" cy="30" r="9" fill="none" stroke="#334155" stroke-width="3"/>
+            <circle cx="52" cy="30" r="4" fill="none" stroke="#C4B5FD" stroke-width="2"/>
+          </svg>
+
+          <!-- EV Bike 2 delayed -->
+          <svg class="ev-bike-anim delay" style="top:12px" width="68" height="40" viewBox="0 0 68 40">
+            <defs>
+              <linearGradient id="bikeGrad2" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#6EE7B7"/>
+                <stop offset="100%" stop-color="#0D9488"/>
+              </linearGradient>
+            </defs>
+            <line x1="34" y1="18" x2="14" y2="30" stroke="url(#bikeGrad2)" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="34" y1="18" x2="52" y2="30" stroke="url(#bikeGrad2)" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="14" y1="30" x2="52" y2="30" stroke="url(#bikeGrad2)" stroke-width="2" stroke-linecap="round"/>
+            <line x1="34" y1="18" x2="34" y2="8"  stroke="url(#bikeGrad2)" stroke-width="3" stroke-linecap="round"/>
+            <line x1="44" y1="8" x2="58" y2="4" stroke="#0D9488" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="58" y1="4" x2="60" y2="10" stroke="#0D9488" stroke-width="2.5" stroke-linecap="round"/>
+            <rect x="24" y="5" width="20" height="5" rx="2.5" fill="#FCD34D"/>
+            <circle cx="14" cy="30" r="9" fill="none" stroke="#334155" stroke-width="3"/>
+            <circle cx="14" cy="30" r="4" fill="none" stroke="#2DD4BF" stroke-width="2"/>
+            <circle cx="52" cy="30" r="9" fill="none" stroke="#334155" stroke-width="3"/>
+            <circle cx="52" cy="30" r="4" fill="none" stroke="#6EE7B7" stroke-width="2"/>
+          </svg>
+
+        </div><!-- .road-vehicles -->
+      </div><!-- .road-strip -->
+
+      <form id="predictForm">
+        <input type="hidden" id="vehicle_type" name="vehicle_type" value="car"/>
+
+        <!-- Battery & Performance -->
+        <div class="form-section">
+          <div class="section-label"><span class="sl-icon">🔋</span> Battery & Performance</div>
+          <div class="input-grid">
+            <div class="input-card">
+              <label class="ic-label">Battery Capacity</label>
+              <div class="ic-input-wrap">
+                <input id="battery_capacity" name="battery_capacity" type="number" class="ic-input" value="60" min="5" max="200" step="0.1"/>
+                <span class="ic-unit">kWh</span>
+              </div>
+              <div class="ic-bar"><div class="ic-bar-fill" style="width:40%;background:linear-gradient(90deg,#4FA8E8,#2DD4BF)"></div></div>
+            </div>
+
+            <div class="input-card highlight">
+              <label class="ic-label">Current Charge</label>
+              <div class="ic-input-wrap">
+                <input id="current_charge_pct" name="current_charge_pct" type="number" class="ic-input big" value="65" min="1" max="100" oninput="onChargeChange(this.value)"/>
+                <span class="ic-unit big">%</span>
+              </div>
+              <div class="ic-bar"><div class="ic-bar-fill" id="chargeFill" style="width:65%;background:linear-gradient(90deg,#4FA8E8,#2DD4BF)"></div></div>
+            </div>
+
+            <div class="input-card">
+              <label class="ic-label">Remaining Power</label>
+              <div class="ic-input-wrap">
+                <input id="remaining_power_kwh" name="remaining_power_kwh" type="number" class="ic-input" value="39" min="0" max="200" step="0.1"/>
+                <span class="ic-unit">kWh</span>
+              </div>
+            </div>
+
+            <div class="input-card">
+              <label class="ic-label">Efficiency</label>
+              <div class="ic-input-wrap">
+                <input id="efficiency" name="efficiency" type="number" class="ic-input" value="6.5" min="1" max="20" step="0.1"/>
+                <span class="ic-unit">km/kWh</span>
+              </div>
+            </div>
+
+            <div class="input-card">
+              <label class="ic-label">Speed</label>
+              <div class="ic-input-wrap">
+                <input id="speed" name="speed" type="number" class="ic-input" value="80" min="0" max="250"/>
+                <span class="ic-unit">km/h</span>
+              </div>
+            </div>
+
+            <div class="input-card">
+              <label class="ic-label">Hour of Day</label>
+              <div class="ic-input-wrap">
+                <input id="hour" name="hour" type="number" class="ic-input" value="9" min="0" max="23"/>
+                <span class="ic-unit">h</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Route & Conditions -->
+        <div class="form-section">
+          <div class="section-label"><span class="sl-icon">🗺</span> Route & Conditions</div>
+          <div class="input-grid">
+
+            <div class="input-card">
+              <label class="ic-label">From</label>
+              <select id="current_location" name="current_location" class="ic-select">
+                <option value="Chennai">Chennai</option>
+                <option value="Coimbatore">Coimbatore</option>
+                <option value="Madurai">Madurai</option>
+                <option value="Trichy">Trichy</option>
+                <option value="Salem">Salem</option>
+                <option value="Erode">Erode</option>
+                <option value="Vellore">Vellore</option>
+                <option value="Tirunelveli">Tirunelveli</option>
+                <option value="Thoothukudi">Thoothukudi</option>
+                <option value="Dindigul">Dindigul</option>
+              </select>
+            </div>
+
+            <div class="input-card">
+              <label class="ic-label">To</label>
+              <select id="destination" name="destination" class="ic-select">
+                <option value="Madurai">Madurai</option>
+                <option value="Chennai">Chennai</option>
+                <option value="Coimbatore">Coimbatore</option>
+                <option value="Trichy">Trichy</option>
+                <option value="Salem">Salem</option>
+                <option value="Erode">Erode</option>
+                <option value="Vellore">Vellore</option>
+                <option value="Tirunelveli">Tirunelveli</option>
+                <option value="Thoothukudi">Thoothukudi</option>
+                <option value="Dindigul">Dindigul</option>
+              </select>
+            </div>
+
+            <div class="input-card">
+              <label class="ic-label">Drive Mode</label>
+              <div class="mode-pills">
+                <label class="mode-pill"><input type="radio" name="driving_mode" value="eco"/><span>🍃 Eco</span></label>
+                <label class="mode-pill active"><input type="radio" name="driving_mode" value="normal" checked/><span>⚖ Normal</span></label>
+                <label class="mode-pill"><input type="radio" name="driving_mode" value="sport"/><span>🏎 Sport</span></label>
+              </div>
+            </div>
+
+            <div class="input-card">
+              <label class="ic-label">Traffic</label>
+              <div class="mode-pills">
+                <label class="mode-pill"><input type="radio" name="traffic" value="low"/><span>🟢 Low</span></label>
+                <label class="mode-pill active"><input type="radio" name="traffic" value="medium" checked/><span>🟡 Med</span></label>
+                <label class="mode-pill"><input type="radio" name="traffic" value="high"/><span>🔴 High</span></label>
+              </div>
+            </div>
+
+            <div class="input-card">
+              <label class="ic-label">Weather</label>
+              <div class="mode-pills wrap">
+                <label class="mode-pill active"><input type="radio" name="weather" value="clear" checked/><span>☀ Clear</span></label>
+                <label class="mode-pill"><input type="radio" name="weather" value="cloudy"/><span>☁ Cloudy</span></label>
+                <label class="mode-pill"><input type="radio" name="weather" value="rain"/><span>🌧 Rain</span></label>
+                <label class="mode-pill"><input type="radio" name="weather" value="hot"/><span>🌡 Hot</span></label>
+              </div>
+            </div>
+
+            <div class="input-card cta-card">
+              <button type="submit" class="cta-btn">
+                <span class="cta-inner">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1L10 6.5H16L11.5 10L13.5 15L8 11.5L2.5 15L4.5 10L0 6.5H6L8 1Z" fill="currentColor"/></svg>
+                  Analyze &amp; Plan
+                </span>
+              </button>
+              <button type="button" class="demo-btn" onclick="fillDemo()">Load Demo Values</button>
+            </div>
+
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- ════════════════════════════════
+         VIEW: RESULTS
+    ════════════════════════════════ -->
+    <section class="view" id="view-results">
+      <div class="page-header">
+        <h2 class="page-title">Analysis Results</h2>
+        <p class="page-sub" id="resultSub">Run an analysis to see results</p>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi-card"><div class="kpi-glow"></div><div class="kpi-label">Final Range</div><div class="kpi-val" id="rp-final">— km</div><div class="kpi-sub">Ensemble model</div></div>
+        <div class="kpi-card"><div class="kpi-glow"></div><div class="kpi-label">Linear Regression</div><div class="kpi-val" id="rp-lr">— km</div><div class="kpi-sub">Model A</div></div>
+        <div class="kpi-card"><div class="kpi-glow"></div><div class="kpi-label">XGBoost / GBR</div><div class="kpi-val" id="rp-xgb">— km</div><div class="kpi-sub">Model B</div></div>
+        <div class="kpi-card"><div class="kpi-glow"></div><div class="kpi-label">Can Reach?</div><div class="kpi-val" id="rp-reach" style="font-size:17px">—</div><div class="kpi-sub" id="rp-energy">—</div></div>
+      </div>
+
+      <div class="dual-row">
+        <div class="panel">
+          <div class="panel-head"><span class="ph-icon">🔋</span> Battery & Range</div>
+          <div class="battery-visual">
+            <svg id="resultArc" width="150" height="85" viewBox="0 0 150 85"></svg>
+            <div class="battery-bars">
+              <div class="bbar-row"><span class="bbar-label">Your Range</span><div class="bbar-track"><div class="bbar-fill c1" id="rangeBarFill" style="width:60%"></div></div><span class="bbar-val" id="rangeBarVal">—</span></div>
+              <div class="bbar-row"><span class="bbar-label">Distance</span><div class="bbar-track"><div class="bbar-fill c3" id="distBarFill" style="width:40%"></div></div><span class="bbar-val" id="distBarVal">—</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span class="ph-icon">📡</span> Demand Forecast</div>
+          <div class="demand-visual">
+            <div class="demand-ring-wrap">
+              <canvas id="demandDonut" width="130" height="130"></canvas>
+              <div class="demand-center"><div class="demand-pct" id="demandPct">—</div><div class="demand-word">demand</div></div>
+            </div>
+            <div class="demand-info">
+              <div class="di-vehicles" id="demand-vehicles">—</div>
+              <div class="di-label">expected vehicles</div>
+              <div id="demand-peak">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-head"><span class="ph-icon">📍</span> Recommended Stations <span class="ph-badge">AI Ranked</span></div>
+        <div id="stationsContainer" class="stations-grid">
+          <div class="empty-panel"><div class="ep-icon">📡</div><div>Run analysis to see stations</div></div>
+        </div>
+      </div>
+
+      <div class="dual-row" style="margin-bottom:14px">
+        <div class="panel">
+          <div class="panel-head"><span class="ph-icon">🗺</span> Route Plan</div>
+          <div id="chargingAlert" class="charge-alert info"><span class="ca-icon">ℹ</span><div class="ca-body"><div class="ca-title">Run analysis to see charging plan</div></div></div>
+          <div class="trip-stats">
+            <div class="ts-item"><div class="ts-val" id="route-dist">—</div><div class="ts-label">Distance</div></div>
+            <div class="ts-item"><div class="ts-val" id="route-time">—</div><div class="ts-label">Est. Time</div></div>
+            <div class="ts-item"><div class="ts-val c2" id="route-battery">—</div><div class="ts-label">Battery Arrival</div></div>
+          </div>
+          <div id="routeTimeline" class="route-tl"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span class="ph-icon">💰</span> Cost Analysis</div>
+          <div class="cost-list">
+            <div class="cl-row"><span class="cl-label">Energy Required</span><span class="cl-val" id="cost-energy-kwh">—</span></div>
+            <div class="cl-row"><span class="cl-label">Price / kWh</span><span class="cl-val" id="cost-price">—</span></div>
+            <div class="cl-row"><span class="cl-label">Charging Cost</span><span class="cl-val" id="cost-charging">—</span></div>
+            <div class="cl-row total"><span class="cl-label">Total Trip</span><span class="cl-val c2" id="cost-total">—</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dual-row">
+        <div class="panel"><div class="panel-head"><span class="ph-icon">🔥</span> High Demand Stations</div><div id="highDemandList" class="insight-list"></div></div>
+        <div class="panel"><div class="panel-head"><span class="ph-icon">💤</span> Low Utilization</div><div id="lowUtilList" class="insight-list"></div></div>
+      </div>
+      <div class="panel" style="margin-top:14px">
+        <div class="panel-head"><span class="ph-icon">💡</span> Optimization Insight</div>
+        <div class="opt-text" id="opt-suggestion">—</div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════
+         VIEW: MAP
+    ════════════════════════════════ -->
+    <section class="view" id="view-map">
+      <div class="page-header">
+        <h2 class="page-title">Station Map</h2>
+        <p class="page-sub">Real road routing · 30,000 stations · Live EV tracker · Tamil Nadu</p>
+      </div>
+
+      <div class="map-toolbar">
+        <div class="mt-group">
+          <button class="mt-btn active" id="btnShowStations" onclick="toggleMapLayer('stations',this)">📍 Stations</button>
+          <button class="mt-btn" id="btnShowHeat" onclick="toggleMapLayer('heat',this)">🔥 Heatmap</button>
+          <button class="mt-btn" id="btnLoadAll" onclick="loadAllMapStations()">🔄 Load All TN</button>
+        </div>
+        <div class="mt-group">
+          <div class="mt-info" id="mapStationCount">— stations</div>
+          <div class="mt-info" id="mapRouteInfo" style="display:none"></div>
+        </div>
+      </div>
+
+      <div class="map-panel">
+        <div id="leafletMap" style="height:510px;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,0.9);box-shadow:0 8px 32px rgba(79,168,232,0.12)"></div>
+        <div class="map-legend">
+          <span class="ml-item" style="color:#4FA8E8">● Efficient (A+)</span>
+          <span class="ml-item" style="color:#F59E0B">● Average (B)</span>
+          <span class="ml-item" style="color:#F97316">● Poor (C–D)</span>
+          <span class="ml-hint" id="osrmStatus">OSRM routing ready</span>
+        </div>
+      </div>
+
+      <div class="eff-legend">
+        <div class="el-title">⚡ Efficiency Score</div>
+        <div class="el-item"><div class="el-dot" style="background:#4FA8E8"></div>A+ (80–100) Ultra-fast · Low wait</div>
+        <div class="el-item"><div class="el-dot" style="background:#2DD4BF"></div>A (70–79) Fast · Reliable</div>
+        <div class="el-item"><div class="el-dot" style="background:#F59E0B"></div>B (50–69) Standard</div>
+        <div class="el-item"><div class="el-dot" style="background:#F97316"></div>C–D (&lt;50) High demand / issues</div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════
+         VIEW: ANALYTICS
+    ════════════════════════════════ -->
+    <section class="view" id="view-analytics">
+      <div class="page-header">
+        <h2 class="page-title">Infrastructure Analytics</h2>
+        <p class="page-sub">Demand trends from 30,000+ charging sessions · Tamil Nadu</p>
+      </div>
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-head"><span class="ph-icon">⏰</span> Hourly Demand & Vehicle Count</div>
+        <div style="height:260px"><canvas id="hourlyChart"></canvas></div>
+      </div>
+      <div class="dual-row">
+        <div class="panel">
+          <div class="panel-head"><span class="ph-icon">🏙</span> City Utilization</div>
+          <div style="height:220px"><canvas id="cityChart"></canvas></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span class="ph-icon">📋</span> Dataset Summary</div>
+          <div class="summary-grid">
+            <div class="sg-item"><div class="sg-val">30,000</div><div class="sg-label">Sessions</div></div>
+            <div class="sg-item"><div class="sg-val">10</div><div class="sg-label">TN Cities</div></div>
+            <div class="sg-item"><div class="sg-val">5</div><div class="sg-label">ML Models</div></div>
+            <div class="sg-item"><div class="sg-val">3</div><div class="sg-label">Operators</div></div>
+          </div>
+          <div class="tech-tags">
+            <span class="tt">Python 3.12</span><span class="tt">Flask</span>
+            <span class="tt">scikit-learn</span><span class="tt">Leaflet.js</span>
+            <span class="tt">OSRM</span><span class="tt">Chart.js</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════
+         VIEW: ABOUT
+    ════════════════════════════════ -->
+    <section class="view" id="view-about">
+      <div class="page-header">
+        <h2 class="page-title">About EV Charge IQ</h2>
+        <p class="page-sub">Architecture, ML models, quick start</p>
+      </div>
+      <div class="dual-row">
+        <div class="panel">
+          <div class="panel-head"><span class="ph-icon">🧠</span> ML Models</div>
+          <div class="model-list">
+            <div class="ml-row"><div><div class="ml-name">Linear Regression</div><div class="ml-task">Range prediction</div></div><span class="ml-score c1">R² 0.82</span></div>
+            <div class="ml-row"><div><div class="ml-name">Gradient Boosting</div><div class="ml-task">Range prediction</div></div><span class="ml-score c2">R² 0.99</span></div>
+            <div class="ml-row"><div><div class="ml-name">GBR Demand</div><div class="ml-task">Demand forecast</div></div><span class="ml-score c3">R² 1.00</span></div>
+            <div class="ml-row"><div><div class="ml-name">Random Forest</div><div class="ml-task">Rating predictor</div></div><span class="ml-score c1">MAE 0.75</span></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span class="ph-icon">🚀</span> Quick Start</div>
+          <div class="code-block"><pre>
+# 1. Copy dataset
+copy ev_charging_tamilnadu_dataset.csv
+     ml\dataset\ev_data.csv
+
+# 2. Start backend (models pre-trained)
+python backend\app.py
+
+# 3. Open frontend\index.html
+</pre></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ── SCRIPTS ── -->
+<script type="module" src="js/main.js"></script>
+<script>
+/* ══ GLOBAL HELPERS ══════════════════════════════════════════════ */
+
+// Battery arc SVG (light theme)
+function drawArc(svgId, pct, size='sm') {
+  const svg = document.getElementById(svgId);
+  if (!svg) return;
+  pct = Math.max(0, Math.min(100, parseFloat(pct)||0));
+  const big = size==='lg';
+  const W = big?150:120, H = big?85:68;
+  const cx = W/2, cy = H-4, r = big?66:52;
+  const arc = Math.PI*r, fill = (pct/100)*arc;
+  const col = pct>50 ? '#4FA8E8' : pct>25 ? '#F59E0B' : '#F97316';
+  svg.innerHTML = `
+    <path d="M ${cx-r} ${cy} A ${r} ${r} 0 0 1 ${cx+r} ${cy}"
+      fill="none" stroke="rgba(219,234,254,0.8)" stroke-width="${big?12:10}" stroke-linecap="round"/>
+    <path d="M ${cx-r} ${cy} A ${r} ${r} 0 0 1 ${cx+r} ${cy}"
+      fill="none" stroke="${col}" stroke-width="${big?12:10}" stroke-linecap="round"
+      stroke-dasharray="${fill} ${arc}"
+      style="filter:drop-shadow(0 0 5px ${col}88)"/>
+    <text x="${cx}" y="${cy-(big?22:16)}" text-anchor="middle"
+      font-family="Outfit,sans-serif" font-size="${big?26:20}" font-weight="700"
+      fill="${col}">${Math.round(pct)}%</text>
+    <text x="${cx}" y="${cy-(big?4:2)}" text-anchor="middle"
+      font-size="${big?11:10}" fill="#94A3B8">BATTERY</text>`;
+}
+window.drawArc = drawArc;
+drawArc('heroArc', 65, 'sm');
+
+// Charge change handler
+window.onChargeChange = function(v) {
+  const pct = parseFloat(v)||0;
+  const fill = document.getElementById('chargeFill');
+  if (fill) fill.style.width = pct+'%';
+  drawArc('heroArc', pct, 'sm');
+  const sv = document.getElementById('sv-charge');
+  if (sv) sv.textContent = Math.round(pct)+'%';
+};
+
+// Vehicle canvas — light theme car/bike
+let _vMode = 'car';
+function drawVehicle(mode) {
+  const vc = document.getElementById('vehicleCanvas');
+  if (!vc) return;
+  const c = vc.getContext('2d');
+  c.clearRect(0,0,215,90);
+  if (mode==='car') drawCar(c);
+  else drawBike(c);
+}
+
+function drawCar(c) {
+  // Body gradient
+  const g = c.createLinearGradient(10,30,200,80);
+  g.addColorStop(0,'#93C5FD'); g.addColorStop(0.5,'#4FA8E8'); g.addColorStop(1,'#2DD4BF');
+  c.fillStyle = g;
+  c.beginPath(); c.roundRect(12,52,190,30,7); c.fill();
+  // Cabin
+  c.fillStyle = 'rgba(224,242,254,0.85)';
+  c.beginPath(); c.moveTo(38,52); c.lineTo(58,24); c.lineTo(155,24); c.lineTo(175,52); c.closePath(); c.fill();
+  c.strokeStyle='rgba(79,168,232,0.5)'; c.lineWidth=1.2; c.stroke();
+  // Windows
+  c.fillStyle='rgba(255,255,255,0.75)';
+  c.beginPath(); c.roundRect(60,27,36,21,3); c.fill();
+  c.beginPath(); c.roundRect(101,27,36,21,3); c.fill();
+  // Wheels
+  [35,175].forEach(x=>{
+    c.fillStyle='#334155'; c.beginPath(); c.arc(x,82,12,0,Math.PI*2); c.fill();
+    c.strokeStyle='#4FA8E8'; c.lineWidth=2.5; c.stroke();
+    c.fillStyle='#93C5FD'; c.beginPath(); c.arc(x,82,5,0,Math.PI*2); c.fill();
+  });
+  // Headlight glow
+  c.fillStyle='#FEF08A';
+  c.beginPath(); c.ellipse(200,61,7,4,0,0,Math.PI*2); c.fill();
+  c.shadowColor='#FEF08A'; c.shadowBlur=10; c.fill(); c.shadowBlur=0;
+  // EV badge
+  c.fillStyle='rgba(45,212,191,0.9)';
+  c.beginPath(); c.roundRect(96,58,24,10,4); c.fill();
+  c.fillStyle='white'; c.font='bold 7px DM Sans,sans-serif'; c.textAlign='center';
+  c.fillText('EV',108,66);
+}
+
+function drawBike(c) {
+  const g = c.createLinearGradient(40,10,175,85);
+  g.addColorStop(0,'#C4B5FD'); g.addColorStop(0.5,'#6366F1'); g.addColorStop(1,'#2DD4BF');
+  c.strokeStyle=g; c.lineWidth=4.5; c.lineCap='round';
+  c.beginPath(); c.moveTo(107,52); c.lineTo(68,72); c.lineTo(42,72); c.stroke();
+  c.beginPath(); c.moveTo(107,52); c.lineTo(145,72); c.lineTo(168,72); c.stroke();
+  c.beginPath(); c.moveTo(68,72); c.lineTo(107,30); c.lineTo(145,72); c.stroke();
+  c.strokeStyle='#6366F1'; c.lineWidth=3.5;
+  c.beginPath(); c.moveTo(130,30); c.lineTo(158,20); c.lineTo(163,30); c.stroke();
+  // Seat
+  c.fillStyle='#FDE68A';
+  c.beginPath(); c.roundRect(82,26,40,10,5); c.fill();
+  // Wheels
+  [[42,72,'#6366F1','#C4B5FD'],[168,72,'#2DD4BF','#6EE7B7']].forEach(([x,y,sc,fc])=>{
+    c.strokeStyle='#334155'; c.lineWidth=3.5; c.beginPath(); c.arc(x,y,20,0,Math.PI*2); c.stroke();
+    c.strokeStyle=sc; c.lineWidth=2.5; c.beginPath(); c.arc(x,y,9,0,Math.PI*2); c.stroke();
+    c.fillStyle=fc; c.beginPath(); c.arc(x,y,4,0,Math.PI*2); c.fill();
+  });
+}
+
+window.drawVehicle = drawVehicle;
+drawVehicle('car');
+
+// Vehicle mode switch
+window.setVehicleMode = function(mode) {
+  _vMode = mode;
+  document.getElementById('vehicle_type').value = mode;
+  document.getElementById('vmCar').classList.toggle('active', mode==='car');
+  document.getElementById('vmBike').classList.toggle('active', mode==='bike');
+  document.getElementById('heroTitle').textContent = mode==='car' ? '⚡ EV Car Trip Planner' : '⚡ EV Bike Trip Planner';
+  document.getElementById('heroSub').textContent = mode==='bike'
+    ? 'Optimized for electric motorcycles & scooters · Tamil Nadu'
+    : 'AI-powered range prediction · Smart station routing · Tamil Nadu';
+  drawVehicle(mode);
+  const ef=document.getElementById('efficiency');
+  const bc=document.getElementById('battery_capacity');
+  const rp=document.getElementById('remaining_power_kwh');
+  if (mode==='bike') { ef.value=20; bc.value=10; rp.value=7; onChargeChange(65); }
+  else { ef.value=6.5; bc.value=60; rp.value=39; }
+};
+
+// Demo fill
+window.fillDemo = function() {
+  const f={battery_capacity:60,current_charge_pct:65,remaining_power_kwh:39,efficiency:6.5,speed:80,hour:9};
+  Object.entries(f).forEach(([k,v])=>{ const el=document.getElementById(k); if(el) el.value=v; });
+  onChargeChange(65);
+};
+
+// Drive mode pills
+document.querySelectorAll('.mode-pill input').forEach(r=>{
+  r.addEventListener('change',()=>{
+    const g=r.closest('.mode-pills');
+    g.querySelectorAll('.mode-pill').forEach(p=>p.classList.remove('active'));
+    r.closest('.mode-pill').classList.add('active');
+  });
+});
+
+// Clock
+function updateClock() {
+  const el=document.getElementById('liveClock');
+  if(el) el.textContent=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+}
+updateClock(); setInterval(updateClock, 1000);
+
+// Map layer toggles
+let _heatOn=false, _stationsOn=true;
+window.toggleMapLayer = function(layer, btn) {
+  if (layer==='stations') {
+    _stationsOn=!_stationsOn; btn.classList.toggle('active',_stationsOn);
+    import('./js/map.js').then(m=>m.toggleClusters(_stationsOn));
+  } else if (layer==='heat') {
+    _heatOn=!_heatOn; btn.classList.toggle('active',_heatOn);
+    import('./js/map.js').then(m=>m.toggleHeatmap(_heatOn));
+  }
+};
+
+window.loadAllMapStations = async function() {
+  const btn=document.getElementById('btnLoadAll');
+  if(btn){btn.textContent='⏳ Loading…';btn.disabled=true;}
+  try {
+    const {loadAllStations}=await import('./js/map.js');
+    const stations=await loadAllStations((loaded,total)=>{
+      const cnt=document.getElementById('mapStationCount');
+      if(cnt) cnt.textContent=loaded.toLocaleString()+' / '+total.toLocaleString();
+    });
+    const cnt=document.getElementById('mapStationCount');
+    if(cnt) cnt.textContent=stations.length.toLocaleString()+' stations loaded';
+    if(btn) btn.textContent='✅ '+stations.length.toLocaleString()+' Loaded';
+  } catch(e) {
+    if(btn){btn.textContent='🔄 Retry';btn.disabled=false;}
+  }
+};
+</script>
+</body>
+</html>
