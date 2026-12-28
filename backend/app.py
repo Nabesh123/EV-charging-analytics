@@ -15,7 +15,14 @@ from backend.routes.analytics import analytics_bp
 from backend.routes.nlp import nlp_bp
 
 app = Flask(__name__)
-CORS(app)
+
+CORS(app, resources={
+    r"/api/*": {
+        "origins": [
+            "https://ev-charge-iq-frontend.onrender.com"
+        ]
+    }
+})
 
 # Register blueprints under /api
 for bp in [predict_bp, recommend_bp, feedback_bp, analytics_bp, nlp_bp]:
