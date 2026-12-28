@@ -1,5 +1,5 @@
 const API_BASE = "http://localhost:5000/api";
-
+const API_BASE_URL ="https://ev-charge-iq-api.onrender.com";
 async function apiPost(endpoint, payload) {
   const res = await fetch(`${API_BASE}${endpoint}`, {
     method: "POST",
